@@ -21,7 +21,7 @@ function buildCore({ stripe, signingSecret, relayKey, account, live, now = () =>
         !Number.isSafeInteger(c.iat) || !Number.isSafeInteger(c.exp) || c.exp-c.iat !== TTL ||
         c.iat > now()+60 || c.exp <= now() ||
         !Number.isSafeInteger(c.event_created) || c.event_created < 0 ||
-        !(c.type.startsWith('charge.dispute.') ? /^(dp|du)_[a-zA-Z0-9]+$/ : /^re_[a-zA-Z0-9]+$/).test(c.object_id || '')) throw Error('INVALID');
+        !(c.type.startsWith('charge.dispute.') ? /^(dp|du)_[a-zA-Z0-9]+$/ : /^(re|pyr)_[a-zA-Z0-9]+$/).test(c.object_id || '')) throw Error('INVALID');
     return c;
   }
   return {
