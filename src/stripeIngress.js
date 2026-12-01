@@ -1,6 +1,6 @@
 'use strict';
 
-// CANDIDATO PARA REVISION. No publicado. Montar ANTES de bodyParser.json().
+// Verificador EGA. Montar ANTES de bodyParser.json(). Recepcion OFF salvo habilitacion explicita.
 const { createHmac, timingSafeEqual } = require('node:crypto');
 const TYPES = new Set([
   'charge.dispute.created', 'charge.dispute.updated', 'charge.dispute.closed',
@@ -21,7 +21,7 @@ function buildCore({ stripe, signingSecret, relayKey, account, live, now = () =>
         !Number.isSafeInteger(c.iat) || !Number.isSafeInteger(c.exp) || c.exp-c.iat !== TTL ||
         c.iat > now()+60 || c.exp <= now() ||
         !Number.isSafeInteger(c.event_created) || c.event_created < 0 ||
-        !(c.type.startsWith('charge.dispute.') ? /^dp_[a-zA-Z0-9]+$/ : /^re_[a-zA-Z0-9]+$/).test(c.object_id || '')) throw Error('INVALID');
+        !(c.type.startsWith('charge.dispute.') ? /^(dp|du)_[a-zA-Z0-9]+$/ : /^re_[a-zA-Z0-9]+$/).test(c.object_id || '')) throw Error('INVALID');
     return c;
   }
   return {
@@ -33,9 +33,10 @@ function buildCore({ stripe, signingSecret, relayKey, account, live, now = () =>
       if (event.object !== 'event' || !TYPES.has(event.type) || event.livemode !== live ||
           (event.account !== undefined && event.account !== account) || event.context !== undefined) throw Error('INVALID');
       // Own-account events can omit account. Its binding MUST be verified when provisioning this endpoint secret.
+      const issuedAt = now();
       const c = validateClaims({v:1, aud:AUDIENCE, account, livemode:live,
         event_id:event.id, type:event.type, object_id:event.data?.object?.id,
-        event_created:event.created, iat:now(), exp:now()+TTL});
+        event_created:event.created, iat:issuedAt, exp:issuedAt+TTL});
       const payload = Buffer.from(JSON.stringify(c)).toString('base64url');
       return payload+'.'+mac(payload).toString('base64url');
     },
